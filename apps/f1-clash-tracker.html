@@ -1,0 +1,518 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>F1 Clash — Hunt vs Lauda Tracker</title>
+<style>
+  :root{
+    --red:#e10600; --dark:#15151e; --panel:#1e1e2a; --gold:#c9a04a;
+    --text:#f0f0f5; --sub:#9a9aad;
+  }
+  *{box-sizing:border-box;}
+  body{
+    margin:0; font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,sans-serif;
+    background:linear-gradient(160deg,var(--dark) 0%,#0c0c12 100%);
+    color:var(--text); padding:16px; min-height:100vh;
+  }
+  .backLink{
+    display:inline-flex; align-items:center; gap:6px; color:var(--sub); text-decoration:none;
+    font-size:0.85rem; font-weight:600; padding:6px 10px; border-radius:8px; background:var(--panel);
+    border:1px solid #2a2a38;
+  }
+  .backLink:active{ opacity:0.7; }
+  header{ text-align:center; margin-bottom:18px; }
+  header .brand{ color:var(--red); font-weight:800; font-size:1.4rem; letter-spacing:1px; }
+  header h1{ margin:4px 0 0; font-size:1.3rem; }
+  .roundLabel{
+    background:var(--gold); color:#1a1a1a; font-weight:700; padding:8px 12px;
+    border-radius:8px 8px 0 0; margin-top:18px; display:flex; justify-content:space-between;
+  }
+  .roundLabel.final{ background:var(--red); color:#fff; }
+  table{ width:100%; border-collapse:collapse; background:var(--panel); border-radius:0 0 8px 8px; overflow:hidden; }
+  th,td{ padding:8px 6px; text-align:center; font-size:0.85rem; border-bottom:1px solid #2a2a38; }
+  th{ color:var(--sub); font-weight:600; font-size:0.72rem; text-transform:uppercase; }
+  td.track{ text-align:left; font-weight:600; cursor:pointer; text-decoration:underline dotted var(--sub); }
+  td.track:active{ opacity:0.6; }
+  select, input[type=number]{
+    width:100%; background:#2a2a38; color:var(--text); border:1px solid #3a3a4a;
+    border-radius:6px; padding:5px 2px; font-size:0.8rem;
+  }
+  .scoreInput{ text-align:center; font-weight:700; }
+  .status-win{ color:#3ddc84; } .status-loss{ color:var(--red); } .status-pending{ color:var(--sub); }
+  .setup{
+    background:var(--panel); border-radius:10px; padding:12px 14px; margin-top:16px;
+    font-size:0.85rem; line-height:1.5;
+  }
+  .setup b{ color:var(--gold); }
+  .setup td, .setup th{ padding:4px 6px 4px 0; border-bottom:1px solid #3a3a4a; }
+  .save-note{ text-align:center; font-size:0.75rem; color:var(--sub); margin-top:14px; }
+  .summary{
+    display:flex; gap:10px; margin-top:14px; justify-content:center; flex-wrap:wrap;
+  }
+  .chip{ background:var(--panel); border-radius:8px; padding:8px 14px; text-align:center; }
+  .chip .n{ font-size:1.3rem; font-weight:800; }
+  .chip .l{ font-size:0.7rem; color:var(--sub); text-transform:uppercase; }
+
+  .overlay{
+    display:none; position:fixed; inset:0; background:rgba(0,0,0,0.6);
+    align-items:flex-end; justify-content:center; z-index:50;
+  }
+  .overlay.open{ display:flex; }
+  .sheet{
+    background:var(--panel); width:100%; max-width:480px; border-radius:16px 16px 0 0;
+    padding:18px 18px 22px; max-height:85vh; overflow-y:auto;
+    border-top:3px solid var(--red);
+  }
+  .sheet h2{ margin:0 0 2px; font-size:1.15rem; }
+  .sheet .meta{ color:var(--sub); font-size:0.8rem; margin-bottom:12px; }
+  .barRow{ margin:10px 0; }
+  .barRow .lbl{ display:flex; justify-content:space-between; font-size:0.85rem; margin-bottom:4px; }
+  .barRow .lbl.priority span:first-child{ color:var(--gold); font-weight:700; }
+  .bar{ height:9px; border-radius:5px; background:#2a2a38; overflow:hidden; }
+  .bar span{ display:block; height:100%; background:linear-gradient(90deg,var(--gold),var(--red)); }
+  .rainBox{
+    margin-top:12px; background:#2a1a1a; border:1px solid var(--red); border-radius:8px;
+    padding:10px 12px; font-size:0.83rem; line-height:1.5;
+  }
+  .rainBox b{ color:#ff6b60; }
+  .driverBox{
+    margin-top:12px; background:#1a2a2a; border:1px solid #3ddc84; border-radius:8px;
+    padding:10px 12px;
+  }
+  .driverLabel{ font-size:0.85rem; font-weight:700; color:#3ddc84; }
+  .exactBox{
+    margin-top:12px; background:#2a2417; border:1px solid var(--gold); border-radius:8px;
+    padding:10px 12px;
+  }
+  .exactLabel{ font-size:0.85rem; font-weight:700; color:var(--gold); margin-bottom:4px; }
+  .exactRow{ font-size:0.82rem; line-height:1.6; }
+  .statGrid{ display:flex; flex-direction:column; gap:6px; margin-top:12px; }
+  .statBoxItem{
+    display:flex; justify-content:space-between; align-items:center;
+    background:#3a3a4a; border-radius:8px; padding:9px 12px; font-size:0.9rem;
+  }
+  .statBoxItem b{ font-size:1.15rem; }
+  .statBoxItem.priority{ background:linear-gradient(90deg,#4a3a1a,#5a4020); border:1px solid var(--gold); }
+  .statBoxItem.priority b{ color:var(--gold); }
+  .closeBtn{
+    margin-top:16px; width:100%; padding:11px; background:var(--red); color:#fff;
+    border:none; border-radius:8px; font-weight:700; font-size:0.95rem;
+  }
+</style>
+</head>
+<body>
+
+<a class="backLink" href="../index.html">&larr; All apps</a>
+
+<header>
+  <div class="brand">F1 CLASH</div>
+  <h1>Hunt vs Lauda — Event Tracker</h1>
+</header>
+
+<div class="summary" id="summary"></div>
+
+<div id="rounds"></div>
+
+<div class="setup" style="border-left:4px solid #3ddc84;">
+  <b>✅ Confirmed upgrade:</b> Engine Axis 3000 → Hotfix, Team Score 1476 → 1506
+  (+30). Hotfix wins on Power Unit dominance (47 vs Axis 3000's much lower value) even though
+  Velocity has more raw Speed — total value wins over single-stat peaks.
+</div>
+
+<div class="setup" style="border-left:4px solid var(--gold);">
+  <b>⚠️ Update — real swaps confirmed:</b> Rarity alone isn't the deciding factor. Full-loadout
+  tests now confirm genuine swaps away from your default Purple-tier Speed build: Stabilix,
+  Motion Link V2, Impact, Fracture, Overdrive (Cornering build — Zandvoort/Monaco) and
+  Aura Lock, Bounce, Dominus, Powerbox, Leading Edge (Power Unit build — Montréal) all
+  outperform the Speed-tier parts on tracks where those stats are the confirmed priority.
+  See each track's setup panel for the exact tested loadout.
+</div>
+
+<div class="setup" style="border-left:4px solid #3ddc84;">
+  <b>✅ External validation (AllClash 2026 Hunt vs Lauda guide, Aug 3):</b> Independently
+  confirms the exact Cornering-build parts we tested for Zandvoort/Monaco/Spielberg (Loose Fit,
+  Stabilix, Motion Link V2, Impact, Fracture, Overdrive, Spare Pack). They also recommend
+  <b>N. Lauda + J. Hunt</b> (the two Legendary drivers) as the top driver pick for nearly every
+  track in this event, ahead of Hadjar/Piastri or Leclerc/Alonso — worth testing if you own both
+  at a reasonable level, since it's the event's own featured legendary pair. For Montréal, they
+  use Equilibrium (suspension) + Energy Reserve (battery) instead of your tested Bounce + Spare
+  Pack — a possible further tweak worth trying.
+</div>
+
+<div class="setup" style="border-left:4px solid #4a9eff;">
+  <b>ℹ️ AllClash "Best Classic" driver picks (reference only — not applied)</b>
+  <table style="width:100%; margin-top:8px; font-size:0.8rem;">
+    <thead><tr><th style="text-align:left;">Track</th><th style="text-align:left;">AllClash pick</th><th style="text-align:left;">Your current pick</th></tr></thead>
+    <tbody>
+      <tr><td>Silverstone</td><td>C. Russell + L. Hamilton</td><td>L. Norris + C. Sainz</td></tr>
+      <tr><td>Jeddah</td><td>O. Piastri + I. Hadjar</td><td>I. Hadjar + O. Piastri ✅ match</td></tr>
+      <tr><td>Singapore</td><td>C. Leclerc + O. Piastri</td><td>C. Leclerc + F. Alonso</td></tr>
+      <tr><td>Zandvoort</td><td>O. Piastri + (locked)</td><td>I. Hadjar + O. Piastri</td></tr>
+      <tr><td>Montréal</td><td>C. Leclerc + O. Piastri</td><td>C. Leclerc + F. Alonso</td></tr>
+      <tr><td>Monaco</td><td>O. Piastri + (locked)</td><td>I. Hadjar + O. Piastri</td></tr>
+    </tbody>
+  </table>
+  <div style="font-size:0.72rem; color:var(--sub); margin-top:6px;">
+    Not applied to the tracker — your own confirmed Race Start data shows Alonso (78) beats
+    Piastri (75) on Race Start specifically, which is Singapore/Montréal's actual priority stat.
+    AllClash's algorithm doesn't know your exact owned levels. Test Piastri yourself and report
+    the Team Score if you want to override this.
+  </div>
+</div>
+
+<div class="setup" style="border-left:4px solid #4a9eff;">
+  <b>ℹ️ AllClash car parts comparison (reference only)</b>
+  <table style="width:100%; margin-top:8px; font-size:0.78rem;">
+    <thead><tr><th style="text-align:left;">Track</th><th style="text-align:left;">Slot</th><th style="text-align:left;">AllClash</th><th style="text-align:left;">Your tested build</th></tr></thead>
+    <tbody>
+      <tr><td>Silverstone/<br>Jeddah/<br>Singapore</td><td>Engine</td><td>Velocity</td><td>Hotfix ✅ (confirmed +30 score vs Axis 3000; also confirmed better than Overdrive — Overdrive trades Power Unit -30 for only Speed +2)</td></tr>
+      <tr><td></td><td>Battery</td><td>Charge Core</td><td>Energy Reserve (not yet head-to-head tested)</td></tr>
+      <tr><td></td><td>Other 5 slots</td><td colspan="2" style="text-align:center;">✅ identical (Loose Fit, Pressure Point, Bounce, Downforce, Lockdown)</td></tr>
+      <tr><td>Zandvoort/<br>Monaco/<br>Spielberg</td><td>Front Wing</td><td>Loose Fit</td><td>Leading Edge (not yet head-to-head tested)</td></tr>
+      <tr><td></td><td>Other 6 slots</td><td colspan="2" style="text-align:center;">✅ identical (Stabilix, Motion Link V2, Impact, Fracture, Overdrive, Spare Pack)</td></tr>
+      <tr><td>Montréal</td><td>Suspension</td><td>Equilibrium</td><td>Bounce ✅ (confirmed via tested Loadout 4)</td></tr>
+      <tr><td></td><td>Battery</td><td>Energy Reserve</td><td>Spare Pack ✅ (confirmed via tested Loadout 4)</td></tr>
+      <tr><td></td><td>Other 5 slots</td><td colspan="2" style="text-align:center;">✅ identical (Leading Edge, Aura Lock, Dominus, Powerbox, Hotfix)</td></tr>
+    </tbody>
+  </table>
+  <div style="font-size:0.72rem; color:var(--sub); margin-top:6px;">
+    Where your build is marked "confirmed" it's based on a real in-game Team Score test — trust
+    that over AllClash's generic recommendation. Where marked "not yet tested," it's an open
+    question worth checking (swap the one differing part, race, and compare Team Score).
+  </div>
+</div>
+
+<div class="setup">
+  <b>Setup notes:</b> Always equip a Legendary asset (e.g. N. Lauda) for the free +6 Race
+  Points bonus. Montréal's wet-weather build is now a specific tested loadout (see its panel),
+  not generic — check there rather than improvising.
+</div>
+
+<div class="setup" style="border-left:4px solid #4a9eff;">
+  <b>ℹ️ Terminology:</b> "Track Stats" (the two-icon pair shown per track, e.g. Defending +
+  Speed) and "Sponsor Task" (bonus rewards for equipping specific named assets, like N. Lauda)
+  are two separate game mechanics — official confirmation is that Sponsor Task requirements
+  don't always match a track's actual Track Stats. This tracker's Driver/Car priority notes are
+  based on confirmed Track Stats screens, which is what determines your actual car performance —
+  not the separate Sponsor Task bonus.
+</div>
+
+<div class="setup" style="border-left:4px solid #4a9eff;">
+  <b>ℹ️ Overtake Mode:</b> tied to your equipped Battery component, not a passive stat — it
+  activates after lap 1 and gives a temporary boost to max Speed and Overtaking performance.
+  Worth factoring in when comparing Battery options beyond just their base stat numbers.
+</div>
+
+<p class="save-note">Race notes save automatically on this device.</p>
+
+<script>
+const tracks = {
+  opening: [
+    {n:1, name:"🇬🇧 Silverstone", laps:8, rain:"0%", temp:"22–23°C"},
+    {n:2, name:"🇸🇦 Jeddah", laps:8, rain:"0%", temp:"26–28°C"},
+    {n:3, name:"🇸🇬 Singapore", laps:6, rain:"0%", temp:"26–28°C"},
+    {n:4, name:"🇳🇱 Zandvoort", laps:8, rain:"0%", temp:"24–28°C"},
+    {n:5, name:"🇨🇦 Montréal", laps:8, rain:"100%", temp:"20–24°C"},
+    {n:6, name:"🇲🇨 Monaco", laps:7, rain:"0%", temp:"28–30°C"},
+    {n:7, name:"🇦🇹 Spielberg", laps:10, rain:"0%", temp:"20–24°C"},
+    {n:8, name:"🇬🇧 Silverstone", laps:8, rain:"0%", temp:"22–23°C"},
+  ],
+  final: [
+    {n:1, name:"🇬🇧 Silverstone", laps:8, rain:"0%", temp:"22–23°C"},
+    {n:2, name:"🇸🇦 Jeddah", laps:8, rain:"0%", temp:"26–28°C"},
+    {n:3, name:"🇸🇬 Singapore", laps:6, rain:"0%", temp:"26–28°C"},
+    {n:4, name:"🇳🇱 Zandvoort", laps:8, rain:"0%", temp:"24–28°C"},
+    {n:5, name:"🇨🇦 Montréal", laps:8, rain:"100%", temp:"20–24°C"},
+    {n:6, name:"🇲🇨 Monaco", laps:7, rain:"0%", temp:"28–30°C"},
+    {n:7, name:"🇦🇹 Spielberg", laps:10, rain:"0%", temp:"20–24°C"},
+    {n:8, name:"🇬🇧 Silverstone", laps:8, rain:"0%", temp:"22–23°C"},
+  ]
+};
+
+let state = {};
+
+// Pre-fill Opening Round with confirmed results from team scoreboard
+const openingRoundScores = {
+  'opening-1': '30',  // Silverstone
+  'opening-2': '25',  // Jeddah
+  'opening-3': '38',  // Singapore ✓
+  'opening-4': '25',  // Zandvoort
+  'opening-5': '37',  // Montréal
+  'opening-6': '29',  // Monaco
+  'opening-7': '35',  // Spielberg
+  'opening-8': '23'   // Silverstone (repeat)
+};
+Object.assign(state, openingRoundScores);
+
+function buildTable(roundKey, roundLabel, cls, dates){
+  const rows = tracks[roundKey].map(t => `
+    <tr>
+      <td>${t.n}</td>
+      <td class="track" onclick='openSetup(${JSON.stringify(t)})'>${t.name}</td>
+      <td>${t.laps}</td>
+      <td>${t.rain}</td>
+      <td>${t.temp}</td>
+      <td>
+        <input type="number" min="0" max="60" placeholder="0-60"
+          data-key="${roundKey}-${t.n}" class="scoreInput">
+      </td>
+    </tr>`).join("");
+
+  return `
+    <div class="roundLabel ${cls}"><span>${roundLabel}</span><span>${dates}</span></div>
+    <table>
+      <thead><tr><th>#</th><th>Track</th><th>Laps</th><th>Rain</th><th>Temp</th><th>Points</th></tr></thead>
+      <tbody>${rows}</tbody>
+    </table>`;
+}
+
+document.getElementById('rounds').innerHTML =
+  buildTable('opening', 'OPENING ROUND', '', '8/8 – 8/9') +
+  buildTable('final', 'FINAL ROUND', 'final', '8/9 – 8/10') +
+  `<p class="save-note">✅ Final Round track list, laps, and weather are confirmed identical to
+   the Opening Round — this is standard F1 Clash event structure, not a guess.</p>`;
+
+function updateSummary(){
+  let total=0, logged=0, count=0;
+  document.querySelectorAll('.scoreInput').forEach(inp=>{
+    count++;
+    if(inp.value !== ''){
+      total += Number(inp.value);
+      logged++;
+    }
+  });
+  const avg = logged ? (total/logged).toFixed(1) : '0.0';
+  document.getElementById('summary').innerHTML = `
+    <div class="chip"><div class="n" style="color:var(--gold);">${total}</div><div class="l">Total Points</div></div>
+    <div class="chip"><div class="n" style="color:#3ddc84;">${avg}</div><div class="l">Avg / Race</div></div>
+    <div class="chip"><div class="n status-pending">${logged}/${count}</div><div class="l">Logged</div></div>
+  `;
+}
+
+async function loadState(){
+  let saved = {};
+  try{
+    const res = await window.storage.get('hunt-vs-lauda-results', false);
+    if(res && res.value) saved = JSON.parse(res.value);
+  }catch(e){ /* storage unavailable — fall back to defaults */ }
+
+  // Saved values win over defaults, but defaults fill any gaps
+  state = Object.assign({}, openingRoundScores, saved);
+
+  Object.keys(state).forEach(k=>{
+    const el = document.querySelector(`[data-key="${k}"]`);
+    if(el && state[k] !== '' && state[k] != null) el.value = state[k];
+  });
+  updateSummary();
+}
+
+async function saveState(){
+  try{
+    await window.storage.set('hunt-vs-lauda-results', JSON.stringify(state), false);
+  }catch(e){
+    // Retry once silently — this storage backend occasionally has a transient hiccup
+    try{
+      await window.storage.set('hunt-vs-lauda-results', JSON.stringify(state), false);
+    }catch(e2){
+      console.error('Save did not persist — please re-enter this value.', e2);
+    }
+  }
+}
+
+document.addEventListener('input', (e)=>{
+  if(e.target.classList.contains('scoreInput')){
+    let v = e.target.value;
+    const key = e.target.getAttribute('data-key');
+    if(v !== ''){
+      v = Math.max(0, Math.min(60, Number(v)));
+      e.target.value = v;
+      state[key] = String(v);
+    }else{
+      delete state[key];
+    }
+    saveState();
+    updateSummary();
+  }
+});
+
+loadState();
+
+// ---- Setup advice per circuit ----
+// Weights are relative emphasis (0-100) for how to bias part/driver selection.
+const setupProfiles = {
+  "🇬🇧 Silverstone": {
+    tag: "High-speed, flowing corners",
+    speed:85, cornering:65, tyre:55, power:70, qualifying:60, pit:40,
+    driverStat: "Tyre Management",
+    carStat: "Speed",
+    driverPick: "Confirmed via Track Stats screen: Tyre Management (driver) + Speed (car). Keep L. Norris + C. Sainz — they're your two highest Tyre Management cards (84/83) in the whole roster, exactly matching the confirmed category.",
+    exact: { drivers:"L. Norris + C. Sainz (confirmed top-2 Tyre Management)", boost:"Downforce (Defending+10, Tyre Management+15, Speed+5) — corrects earlier pick; hits both confirmed categories directly, unlike Livewire Plus", car:"Confirmed Speed track — keep your Purple parts equipped (Loose Fit, Pressure Point, Bounce, Downforce, Overdrive). Priority to level up: Pressure Point & Overdrive." },
+    target: {speed:239, power:150, cornering:107, qualifying:113, pit:"3.11s", overtake:44, priority:["speed","power"]},
+    tip:"The circuit map shows the Maggotts-Becketts-Chapel esses — a sustained high-speed direction-change sequence that loads tyres hard for several seconds at a time. That's why the sponsor task pairs Tyre Management with Speed rather than pure Speed: this isn't a flat-out circuit, it's fast AND tyre-punishing. A one-stop is realistic if Tyre Management is strong; push for a two-stop only if you're clearly faster on fresher tyres."
+  },
+  "🇸🇦 Jeddah": {
+    tag: "Ultra-high-speed street circuit",
+    speed:95, cornering:50, tyre:40, power:80, qualifying:80, pit:35,
+    driverStat: "Defending",
+    carStat: "Speed",
+    driverPick: "Confirmed — I. Hadjar (83 Defending) + O. Piastri (80 Defending) are your top two Defending drivers in the whole roster (next best: Sainz 78, Albon 75).",
+    exact: { drivers:"I. Hadjar + O. Piastri (confirmed top-2 Defending)", boost:"Downforce (Defending+10, Tyre Management+15, Speed+5) — the only owned boost that hits both Defending AND Speed directly", car:"Confirmed Speed track — keep current Brakes (Pressure Point). Checked Scramble (Rare, lvl 7) vs equipped: Speed -15, Qualifying +12 — bad trade here since Speed is the priority stat, not Qualifying." },
+    target: {speed:239, power:150, cornering:107, qualifying:113, pit:"3.11s", overtake:44, priority:["speed","power"]},
+    tip:"The circuit map shows a long, winding double-loop with almost no long straights relative to its length — that matches the real Jeddah Corniche, one of the fastest street circuits that exists, taken at high average speed with very little runoff. Tyre wear is low here (it's not a grip-heavy track), so a minimum-stop strategy is usually right — the bigger risk is contact, not degradation. That's why Defending (protecting position through blind, wall-lined corners) matters as much as raw Speed."
+  },
+  "🇸🇬 Singapore": {
+    tag: "Tight, bumpy street circuit, high heat",
+    speed:40, cornering:85, tyre:80, power:45, qualifying:85, pit:55,
+    driverStat: "Race Start",
+    carStat: "Speed",
+    driverPick: "Confirmed via Track Stats screen: Race Start (driver) + Speed (car). Your equipped Leclerc (80) + Alonso (78) are just 1 point off the true top pair (Leclerc 80 + Bearman 79) — not worth swapping given Alonso's higher level/rarity. Race Start affects lap-1 overtaking/defending strength.",
+    exact: { drivers:"C. Leclerc + F. Alonso (your current picks — within 1 pt of optimal Race Start)", boost:"Herald (Speed+10, Race Start+25, Cornering+15) — corrects earlier Self-Control pick, which hit neither of Singapore's confirmed categories", car:"Confirmed Speed track — keep current Brakes (Pressure Point, 38) which already tops your owned Brakes sorted by Speed (27/23/15 below it)." },
+    target: {speed:239, power:150, cornering:107, qualifying:113, pit:"3.11s", overtake:44, priority:["speed","power"]},
+    tip:"Heat (26–28°C) and a bumpy street surface chew through tyres fast — F1 Clash community guides recommend Tyre Management 62+ if you want to run a 2-stop strategy here, even though it isn't the sponsor-task stat. The sponsor task itself rewards Race Start + Speed, so lean into a strong opening lap and straight-line pace."
+  },
+  "🇳🇱 Zandvoort": {
+    tag: "Banked corners, technical, flowing",
+    speed:60, cornering:85, tyre:60, power:50, qualifying:65, pit:45,
+    driverStat: "Defending",
+    carStat: "Cornering",
+    driverPick: "Confirmed via Track Stats: Defending (driver) + Cornering (car). Same driver category as Jeddah — I. Hadjar (83) + O. Piastri (80) are your top-2 Defending drivers.",
+    exact: { drivers:"I. Hadjar + O. Piastri (confirmed top-2 Defending, same as Jeddah)", boost:"Prince (Defending+10, Race Start+20, Cornering+20) — hits both confirmed categories directly", car:"Team Loadout 3 — confirmed best (Cornering 263 vs 107, Team Score 1497 vs 1486).", parts:"Front Wing: Leading Edge · Brakes: Stabilix · Suspension: Motion Link V2 · Rear Wing: Impact · Gearbox: Fracture · Engine: Overdrive · Battery: Spare Pack" },
+    target: {speed:113, power:139, cornering:263, qualifying:119, pit:"3.38s", overtake:49, priority:["cornering","speed"]},
+    tip:"Confirmed by direct test: Team Loadout 3 (Leading Edge, Stabilix, Motion Link V2, Impact, Fracture, Overdrive, Spare Pack) more than doubles Cornering (263 vs 107) and raises Team Score too (1497 vs 1486), despite Speed dropping to 113. This is now the recommended build for Zandvoort — stats above reflect it, not the default Speed loadout."
+  },
+  "🇨🇦 Montréal": {
+    tag: "Stop-start, walls-lined, rain forecast",
+    speed:65, cornering:55, tyre:85, power:60, qualifying:70, pit:70,
+    driverStat: "Race Start",
+    carStat: "Power Unit",
+    driverPick: "Confirmed via Track Stats: Race Start (driver) + Power Unit (car). Same driver category as Singapore — C. Leclerc (80) + F. Alonso (78) are close to your top-2 Race Start pair (Leclerc 80 + Bearman 79).",
+    exact: { drivers:"C. Leclerc + F. Alonso (same pair as Singapore, within 1pt of optimal)", boost:"Instinct (Tyre Management+5, Race Start+10, Power Unit+15) — hits both confirmed categories directly, Tyre Mgmt is a useful bonus for the wet", car:"Team Loadout 4 — confirmed best (Power Unit 260 vs 150, Team Score 1515 vs 1486, Overtake Mode 49 vs 44).", parts:"Front Wing: Leading Edge · Brakes: Aura Lock · Suspension: Bounce · Rear Wing: Dominus · Gearbox: Powerbox · Engine: Hotfix · Battery: Spare Pack" },
+    target: {speed:146, power:260, cornering:122, qualifying:116, pit:"3.11s", overtake:49, priority:["power","speed"]},
+    tip:null // filled by rain logic
+  },
+  "🇲🇨 Monaco": {
+    tag: "Tightest track on the calendar, hot",
+    speed:25, cornering:95, tyre:70, power:35, qualifying:95, pit:60,
+    driverStat: "Defending",
+    carStat: "Cornering",
+    driverPick: "Confirmed via Track Stats: Defending (driver) + Cornering (car). Same driver category as Jeddah and Zandvoort — I. Hadjar (83) + O. Piastri (80) are your top-2 Defending drivers.",
+    exact: { drivers:"I. Hadjar + O. Piastri (confirmed top-2 Defending, same as Jeddah/Zandvoort)", boost:"Prince (Defending+10, Race Start+20, Cornering+20) — corrects earlier Herald pick, which misses Defending entirely", car:"Team Loadout 3 — confirmed strong here too (same build as Zandvoort). Don't chase Qualifying despite Monaco's real-world reputation — Cornering is the confirmed sponsor-task stat.", parts:"Front Wing: Leading Edge · Brakes: Stabilix · Suspension: Motion Link V2 · Rear Wing: Impact · Gearbox: Fracture · Engine: Overdrive · Battery: Spare Pack" },
+    target: {speed:113, power:139, cornering:263, qualifying:119, pit:"3.38s", overtake:49, priority:["cornering","speed"]},
+    tip:"Overtaking is nearly impossible here — the confirmed sponsor task rewards Defending and Cornering, exactly matching real Monaco's character. Team Loadout 3 (same build confirmed for Zandvoort) more than doubles Cornering (263 vs 107) and raises Team Score too (1497 vs 1486)."
+  },
+  "🇦🇹 Spielberg": {
+    tag: "Short, high-speed lap, 10 laps",
+    speed:80, cornering:55, tyre:65, power:75, qualifying:55, pit:65,
+    driverStat: "Race Start",
+    carStat: "Cornering",
+    driverPick: "Confirmed via Track Stats: Race Start (driver) + Cornering (car) — corrects my earlier Speed/Power Unit guess. Same driver category as Singapore and Montréal — C. Leclerc (80) + F. Alonso (78).",
+    exact: { drivers:"C. Leclerc + F. Alonso (same pair as Singapore/Montréal)", boost:"Herald (Speed+10, Race Start+25, Cornering+15) — hits both confirmed categories directly", car:"Try Team Loadout 3 here too — confirmed strong for Zandvoort (Cornering 263, Team Score 1497 vs 1486). Spielberg shares the same Cornering priority, so worth testing directly." },
+    target: {speed:239, power:150, cornering:107, qualifying:113, pit:"3.11s", overtake:44, priority:["cornering","speed"]},
+    tip:"Confirmed sponsor task is Race Start + Cornering, not Speed/Power Unit as I originally guessed. Short high-speed laps still mean more pit-stop cycles across 10 laps, so a fast Avg Pit Stop Time still helps — but the Cornering-specialist parts (Stabilix, Fracture) are the real priority here."
+  }
+};
+
+function rainAdvice(track){
+  if(track.rain === "100%"){
+    return `<div class="rainBox"><b>🌧️ Rain — 100% chance:</b><br>
+      • Equip wet-weather tyre traits if you have them; dry-only Speed parts lose value fast.<br>
+      • Bump <b>Tyre Management</b> to the top priority — wet degradation and lockups punish weak tyre stats hardest.<br>
+      • Favor a driver/car balance leaning Cornering &gt; Speed — traction out of corners matters more than top-end pace in the wet.<br>
+      • Qualifying performance is worth extra here since overtaking in the rain is riskier — a strong grid slot saves you from wheel-to-wheel risk.<br>
+      • Consider a slightly higher Overtake Mode stat as a safety net for late-race passes if visibility/grip cost you track position early.</div>`;
+  }
+  return "";
+}
+
+function statBox(label, value, isPriority){
+  return `<div class="statBoxItem${isPriority ? ' priority' : ''}">
+    <span>${label}</span><b>${value}</b>
+  </div>`;
+}
+
+function openSetup(track){
+  const p = setupProfiles[track.name];
+  if(!p) return;
+  const rain = rainAdvice(track);
+  const tipText = track.rain === "100%"
+    ? "This is the wet-weather round of the event — see rain advice below before locking in parts."
+    : p.tip;
+
+  document.getElementById('sheetBody').innerHTML = `
+    <h2>${track.name}</h2>
+    <div class="meta">${p.tag} · ${track.laps} laps · ${track.rain} rain · ${track.temp}</div>
+
+    <p style="font-size:0.85rem; margin-top:12px; line-height:1.5;">${tipText}</p>
+
+    <div class="driverBox">
+      <div class="driverLabel">👤 Driver priority: <b>${p.driverStat}</b></div>
+      <p style="font-size:0.83rem; line-height:1.5; margin:6px 0 0;">${p.driverPick}</p>
+    </div>
+
+    <div class="driverBox" style="border-color:#4a9eff;">
+      <div class="driverLabel" style="color:#4a9eff;">🏎️ Car priority: <b>${p.carStat || 'Not yet confirmed — check the sponsor task screen in-game'}</b></div>
+    </div>
+
+    <div class="exactBox">
+      <div class="exactLabel">🏁 Exact loadout</div>
+      <div class="exactRow"><b>Drivers:</b> ${p.exact.drivers}</div>
+      <div class="exactRow"><b>Boost:</b> ${p.exact.boost}</div>
+      <div class="exactRow"><b>Car:</b> ${p.exact.car}</div>
+      ${p.exact.parts ? `<div class="exactRow" style="margin-top:6px; padding-top:6px; border-top:1px solid #3a3a4a;"><b>Parts:</b> ${p.exact.parts}</div>` : ''}
+    </div>
+
+    <div style="font-size:0.78rem; font-weight:700; color:var(--sub); text-transform:uppercase; margin-top:14px;">Recommended car stats for this track</div>
+    ${(() => {
+      const t = p.target;
+      const maxScale = Math.max(t.speed, t.power, t.cornering, t.qualifying, 100) * 1.05;
+      const barRow = (label, val, key) => `
+        <div class="barRow"><div class="lbl${t.priority.includes(key) ? ' priority' : ''}"><span>${label}</span><span>${val}</span></div>
+        <div class="bar"><span style="width:${Math.min(100, val/maxScale*100)}%"></span></div></div>`;
+      return barRow('Speed', t.speed, 'speed')
+        + barRow('Power Unit', t.power, 'power')
+        + barRow('Cornering', t.cornering, 'cornering')
+        + barRow('Qualifying', t.qualifying, 'qualifying');
+    })()}
+    <div class="statGrid" style="margin-top:8px;">
+      ${statBox('Avg Pit Stop', p.target.pit, p.target.priority.includes('pit'))}
+      ${statBox('Overtake Mode', p.target.overtake, p.target.priority.includes('overtake'))}
+    </div>
+    <div style="font-size:0.72rem; color:var(--sub); margin-top:4px;">Gold = this track's top-2 priority stats.</div>
+
+    ${p.carStat === 'Speed' ? `
+    <div class="exactBox" style="border-color:#4a9eff;">
+      <div class="exactLabel" style="color:#4a9eff;">🔧 Best confirmed part per slot (Speed)</div>
+      <div class="exactRow">Brakes: <b>Pressure Point</b> (38) · Gearbox: <b>Lockdown</b> (31) · Rear Wing: <b>Downforce</b> (44) · Front Wing: <b>Loose Fit</b> (47) · Suspension: <b>Bounce</b> (47) · Battery: <b>Energy Reserve</b> (15) — all already equipped, confirmed optimal.</div>
+      <div class="exactRow" style="margin-top:6px;">Engine: <b>Hotfix</b> (Speed 17, but Power Unit 47 — beats pure-Speed Velocity on total value, confirmed by real test: +30 Team Score).</div>
+    </div>` : ''}
+
+    ${p.carStat === 'Power Unit' && !p.exact.parts ? `
+    <div class="exactBox" style="border-color:#ff9a3d;">
+      <div class="exactLabel" style="color:#ff9a3d;">🔧 Best confirmed part per slot (Power Unit)</div>
+      <div class="exactRow">Brakes: <b>Aura Lock</b> (38) · Gearbox: <b>Powerbox</b> (49) · Rear Wing: <b>Dominus</b> (48) · Front Wing: <b>Leading Edge</b> (43, +10%) · Suspension: <b>Equilibrium</b> (32) · Engine: <b>Hotfix</b> (47, equipped) · Battery: <b>Energy Reserve</b> (21, equipped).</div>
+    </div>` : ''}
+
+    ${p.carStat === 'Cornering' && !p.exact.parts ? `
+    <div class="exactBox" style="border-color:#3ddc84;">
+      <div class="exactLabel" style="color:#3ddc84;">🔧 Best confirmed part per slot (Cornering — partial)</div>
+      <div class="exactRow">Brakes: <b>Stabilix</b> (47) · Gearbox: <b>Fracture</b> (47). Other 5 slots: not independently confirmed for Cornering yet — Team Loadout 3 (tested and confirmed on Zandvoort/Monaco) is the best current guess — try it here too.</div>
+    </div>` : ''}
+
+    ${rain}
+    <button class="closeBtn" onclick="closeSetup()">Close</button>
+  `;
+  document.getElementById('overlay').classList.add('open');
+}
+
+function closeSetup(){
+  document.getElementById('overlay').classList.remove('open');
+}
+</script>
+
+<div class="overlay" id="overlay" onclick="if(event.target===this) closeSetup()">
+  <div class="sheet" id="sheetBody"></div>
+</div>
+
+</body>
+</html>

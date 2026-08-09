@@ -1,0 +1,87 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>My Apps</title>
+<style>
+  :root{
+    --red:#e10600; --dark:#15151e; --panel:#1e1e2a; --gold:#c9a04a;
+    --text:#f0f0f5; --sub:#9a9aad;
+  }
+  *{box-sizing:border-box;}
+  body{
+    margin:0; font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,sans-serif;
+    background:linear-gradient(160deg,var(--dark) 0%,#0c0c12 100%);
+    color:var(--text); padding:24px 16px 40px; min-height:100vh;
+  }
+  header{ text-align:center; margin-bottom:28px; }
+  header .brand{ color:var(--red); font-weight:800; font-size:1.1rem; letter-spacing:2px; text-transform:uppercase; }
+  header h1{ margin:6px 0 0; font-size:1.6rem; }
+  header p{ color:var(--sub); font-size:0.9rem; margin-top:6px; }
+
+  .grid{
+    display:grid; grid-template-columns:1fr; gap:16px; max-width:520px; margin:0 auto;
+  }
+  @media(min-width:520px){
+    .grid{ grid-template-columns:1fr 1fr; }
+  }
+
+  .tile{
+    display:flex; flex-direction:column; align-items:flex-start; justify-content:flex-end;
+    position:relative; overflow:hidden; text-decoration:none; color:var(--text);
+    background:var(--panel); border:1px solid #2a2a38; border-radius:16px;
+    min-height:150px; padding:18px; transition:transform 0.15s ease, border-color 0.15s ease;
+  }
+  .tile:active{ transform:scale(0.97); }
+  .tile.enabled{ border-color:#3a3a4a; cursor:pointer; }
+  .tile.enabled:hover{ border-color:var(--red); }
+  .tile.disabled{ opacity:0.5; pointer-events:none; }
+
+  .tile .glow{
+    position:absolute; inset:0; opacity:0.35; pointer-events:none;
+    background:radial-gradient(circle at 85% 15%, var(--tile-color, var(--red)) 0%, transparent 60%);
+  }
+  .tile .icon{ font-size:2.1rem; margin-bottom:10px; }
+  .tile .name{ font-size:1.15rem; font-weight:800; line-height:1.2; }
+  .tile .desc{ font-size:0.78rem; color:var(--sub); margin-top:4px; }
+  .tile .badge{
+    position:absolute; top:14px; right:14px; font-size:0.65rem; font-weight:700;
+    text-transform:uppercase; letter-spacing:0.5px; padding:3px 8px; border-radius:20px;
+    background:#2a2a38; color:var(--sub);
+  }
+  .tile.enabled .badge{ background:var(--red); color:#fff; }
+
+  footer{ text-align:center; margin-top:36px; color:var(--sub); font-size:0.75rem; }
+</style>
+</head>
+<body>
+
+<header>
+  <div class="brand">App Launcher</div>
+  <h1>Choose an app</h1>
+  <p>Tap a tile to open it</p>
+</header>
+
+<div class="grid">
+  <a class="tile enabled" href="apps/f1-clash-tracker.html" style="--tile-color:#e10600;">
+    <div class="glow"></div>
+    <span class="badge">Open</span>
+    <div class="icon">🏎️</div>
+    <div class="name">F1 Clash Tracker</div>
+    <div class="desc">Hunt vs Lauda event tracker — race scores &amp; setups</div>
+  </a>
+
+  <div class="tile disabled" style="--tile-color:#4a9eff;">
+    <div class="glow"></div>
+    <span class="badge">Soon</span>
+    <div class="icon">➕</div>
+    <div class="name">More apps coming</div>
+    <div class="desc">New tiles will show up here</div>
+  </div>
+</div>
+
+<footer>Add more apps to this launcher any time.</footer>
+
+</body>
+</html>
